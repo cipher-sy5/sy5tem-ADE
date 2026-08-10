@@ -1,0 +1,93 @@
+slmgr.vbs /ato
+
+字體下載：
+ - SarasaMonoTC
+
+設定配置：
+ - 首頁
+	- 重新命名電腦
+ - 系統
+	- 電源和電池
+		- 螢幕、睡眠、休眠逾時 -> 一般電源 關閉螢幕=30分鐘 進入睡眠狀態=永不
+		- 電池百分比=開啟
+		- 螢幕、電源與睡眠 按鈕控制項 -> 一般電源 關閉螢幕會使我的電腦=不要執行任何動作
+	- 進階
+		- 檔案總管 -> 啟用長路徑=開啟
+	- 選用功能
+		- 更多windows功能
+			- Hyper-V
+			- Virtual Machine Platform
+			- Windows 子系統 Linux 版
+ - 藍芽與裝置
+	- USB -> USB 省電模式=關閉
+ - 個人化
+	- 色彩 -> 在標題列與視窗框線上顯示輔色
+	- 鎖定畫面
+		- 小工具=關閉
+		- 建議您鎖定畫面的小工具=關閉
+	- 開始
+		- 更多釘選項目
+		- 全部關閉
+		- 資料夾 -> 設定、檔案總管
+	- 工作列
+		- 工作列項目=隱藏、關閉、關閉
+ - 隱私權與安全性
+	- 建議與方案 -> 全部關閉
+	- 診斷和意見反應 -> 全部關閉
+	- 搜尋 -> 全部關閉
+
+終端機設定：
+ - 100x24
+ - 預設值->外觀->字體=SarasaMonoTC
+ - PowerShell->以系統管理員執行此設定檔=開啟
+ - PowerShell->Set-ExecutionPolicy Unrestricted
+
+dism.exe /Online /Add-Capability /CapabilityName:OpenSSH.Server
+
+軟體安裝：
+winget install Microsoft.WindowsTerminal
+winget install Mozilla.Firefox.zh-TW Google.Chrome
+
+winget install VideoLAN.VLC M2Team.NanaZip
+
+winget install --id=9NT1R1C2HH7J --source=msstore --accept-package-agreements --accept-source-agreements –silent
+winget install --id=XP8JNQFBQH6PVF --source=msstore --accept-package-agreements --accept-source-agreements –silent
+winget install Anthropic.Claude Anysphere.Cursor
+winget install Anthropic.ClaudeCode
+
+
+winget install Notepad++.Notepad++ Git.Git
+winget install GitHub.GitHubDesktop
+winget install Chocolatey.Chocolatey
+### VM env comflict
+	winget install Docker.DockerDesktop
+
+winget install OpenVPNTechnologies.OpenVPNConnect Proton.ProtonVPN NordSecurity.NordVPN
+winget install AnyDesk.AnyDesk
+winget install marha.VcXsrv
+
+winget install Python.Python.3.14
+
+winget install liule.Snipaste
+
+Visual-cpp-build-tools(C++ build for pip)：
+ - https://visualstudio.microsoft.com/zh-hant/visual-cpp-build-tools/
+ - 使用C++的桌面開發 前三項
+
+
+Office365：
+系統管理員 office365-setup 執行 PowerShell
+.\setup.exe /configure setting.xml
+
+Firefox about:config：
+ - browser.translations.enable false
+ - browser.translations.automaticallyPopup false
+
+檔案總管調整：
+ - Remove_Home_from_navigation_pane_in_File_Explorer_for_all_users
+ - Remove_Gallery_from_navigation_pane_in_File_Explorer_for_all_users
+ - 選項
+	- 開啟檔案總管以 本機
+	- uncheck 所有隱私權 並清除紀錄
+ - 進階設定
+	- 減少項目間的空白區域

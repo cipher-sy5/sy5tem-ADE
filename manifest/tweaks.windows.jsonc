@@ -1,0 +1,256 @@
+// ─────────────────────────────────────────────────────────────────────────────
+// tweaks.windows.jsonc — the machine-checkable subset of the Settings-app work.
+// Read by Set-SystemTweaks.ps1 (apply) and Test-AdeDrift.ps1 (check).
+//
+// `actual_at_baseline` records what the machine measured on 2026-08-11. It is
+// there so the drift checker can be tested against known-good AND known-bad
+// rows: if a row marked DRIFT comes back OK, the checker is broken, not the
+// machine.
+//
+// `absent_ok: true` means "not set" is acceptable — the Windows default already
+// matches the intent. Reporting those as drift trains you to ignore the report,
+// which is how a checker becomes useless.
+//
+// Settings-app items with NO stable machine-readable form are NOT here. They
+// live in docs/*/windows/20-desktop-explorer.md as a manual runbook — listed,
+// not silently dropped.
+//
+// 設定 App 裡沒有穩定機器可讀形式的項目不在這裡，它們列在
+// docs/*/windows/20-desktop-explorer.md 的手動 runbook —— 有列出來，不是被丟掉。
+// ─────────────────────────────────────────────────────────────────────────────
+{
+  "version": 1,
+  "platform": "windows",
+  "baseline_measured": "2026-08-11",
+
+  "registry": [
+    // ── 系統 → 進階 → 檔案總管 → 啟用長路徑 ────────────────────────────────
+    {
+      "id": "long-paths", "scope": "machine",
+      "path": "HKLM:\\SYSTEM\\CurrentControlSet\\Control\\FileSystem",
+      "name": "LongPathsEnabled", "type": "DWord", "desired": 1,
+      "actual_at_baseline": 0, "verdict_at_baseline": "DRIFT",
+      "note_en": "The checklist has said 'enable long paths' for months. It was never applied. Lifts the 260-character MAX_PATH limit for apps that opt in via their manifest — git, Node and Python 3.6+ all do.",
+      "note_zh": "檢查清單寫了好幾個月「啟用長路徑」，實際從未套用。它解除 260 字元的 MAX_PATH 限制（僅對 manifest 有宣告的程式生效，git、Node、Python 3.6+ 都在內）。"
+    },
+
+    // ── 檔案總管 → 選項 → 開啟檔案總管以「本機」──────────────────────────
+    {
+      "id": "explorer-launch-to-this-pc", "scope": "user",
+      "path": "HKCU:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced",
+      "name": "LaunchTo", "type": "DWord", "desired": 1, // 1=本機 2=快速存取 3=常用
+      "actual_at_baseline": null, "verdict_at_baseline": "DRIFT",
+      "note_en": "Also never applied. Absent means Windows uses its own default, which is not 'This PC'.",
+      "note_zh": "同樣從未套用。未設定＝用 Windows 自己的預設，而那不是「本機」。"
+    },
+
+    // ── 檔案總管 → 進階設定 ───────────────────────────────────────────────
+    {
+      "id": "explorer-compact-mode", "scope": "user",
+      "path": "HKCU:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced",
+      "name": "UseCompactMode", "type": "DWord", "desired": 1,
+      "actual_at_baseline": 1, "verdict_at_baseline": "OK",
+      "note_zh": "減少項目間的空白區域。"
+    },
+    {
+      "id": "explorer-show-file-extensions", "scope": "user",
+      "path": "HKCU:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced",
+      "name": "HideFileExt", "type": "DWord", "desired": 0,
+      "actual_at_baseline": 0, "verdict_at_baseline": "OK",
+      "note_en": "Not in the original checklist. Added because a hidden file extension is a security footgun.",
+      "note_zh": "原清單沒有。加進來是因為隱藏副檔名是個安全隱患。"
+    },
+
+    // ── 檔案總管 → 導覽窗格 ───────────────────────────────────────────────
+    {
+      "id": "explorer-hide-home", "scope": "machine",
+      "path": "HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Desktop\\NameSpace\\{f874310e-b6b7-47dc-bc84-b9e6b38f5903}",
+      "name": "HiddenByDefault", "type": "DWord", "desired": 1,
+      "actual_at_baseline": 1, "verdict_at_baseline": "OK",
+      "asset": "assets/windows/registry/remove-home-from-navigation-pane.reg"
+    },
+    {
+      "id": "explorer-hide-gallery", "scope": "machine",
+      "path": "HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Desktop\\NameSpace\\{e88865ea-0e1c-4e20-9aa6-edcd0212c87c}",
+      "name": "HiddenByDefault", "type": "DWord", "desired": 1,
+      "actual_at_baseline": 1, "verdict_at_baseline": "OK",
+      "asset": "assets/windows/registry/remove-gallery-from-navigation-pane.reg"
+    },
+    {
+      "id": "explorer-hide-gallery-nonenum", "scope": "machine",
+      "path": "HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Policies\\NonEnum",
+      "name": "{e88865ea-0e1c-4e20-9aa6-edcd0212c87c}", "type": "DWord", "desired": 1,
+      "actual_at_baseline": 1, "verdict_at_baseline": "OK",
+      "note_en": "The Gallery tweak writes this second key; the Home tweak does not. The asymmetry is inherited from the source of these .reg files and is recorded rather than 'fixed'. See assets/windows/registry/README.md.",
+      "note_zh": "Gallery 那支 .reg 多寫了這個機碼，Home 那支沒有。這個不對稱來自原始出處，此處如實記錄，不做「修正」。"
+    },
+
+    // ── 個人化 → 色彩 ─────────────────────────────────────────────────────
+    {
+      "id": "titlebar-accent-colour", "scope": "user",
+      "path": "HKCU:\\SOFTWARE\\Microsoft\\Windows\\DWM",
+      "name": "ColorPrevalence", "type": "DWord", "desired": 1,
+      "actual_at_baseline": 1, "verdict_at_baseline": "OK",
+      "note_zh": "在標題列與視窗框線上顯示輔色。"
+    },
+
+    // ── 個人化 → 工作列 → 工作列項目 ──────────────────────────────────────
+    {
+      "id": "taskbar-hide-search", "scope": "user",
+      "path": "HKCU:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Search",
+      "name": "SearchboxTaskbarMode", "type": "DWord", "desired": 0, // 0 = 隱藏
+      "actual_at_baseline": 0, "verdict_at_baseline": "OK"
+    },
+    {
+      "id": "taskbar-hide-task-view", "scope": "user",
+      "path": "HKCU:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced",
+      "name": "ShowTaskViewButton", "type": "DWord", "desired": 0,
+      "actual_at_baseline": 0, "verdict_at_baseline": "OK"
+    },
+    {
+      "id": "taskbar-hide-widgets", "scope": "user",
+      "path": "HKCU:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced",
+      "name": "TaskbarDa", "type": "DWord", "desired": 0,
+      "actual_at_baseline": 0, "verdict_at_baseline": "OK"
+    },
+    {
+      "id": "taskbar-hide-chat", "scope": "user",
+      "path": "HKCU:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced",
+      "name": "TaskbarMn", "type": "DWord", "desired": 0,
+      "actual_at_baseline": null, "absent_ok": true, "verdict_at_baseline": "OK",
+      "note_en": "Absent on build 26200 — the Chat/Meet Now button no longer ships. Nothing to do.",
+      "note_zh": "build 26200 上不存在，這顆按鈕已不再隨系統出貨，無事可做。"
+    },
+
+    // ── 個人化 → 開始 ─────────────────────────────────────────────────────
+    {
+      "id": "start-no-recommendations", "scope": "user",
+      "path": "HKCU:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced",
+      "name": "Start_IrisRecommendations", "type": "DWord", "desired": 0,
+      "actual_at_baseline": 0, "verdict_at_baseline": "OK"
+    },
+    {
+      "id": "start-no-recent-documents", "scope": "user",
+      "path": "HKCU:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced",
+      "name": "Start_TrackDocs", "type": "DWord", "desired": 0,
+      "actual_at_baseline": 0, "verdict_at_baseline": "OK"
+    },
+    {
+      "id": "start-no-recent-apps", "scope": "user",
+      "path": "HKCU:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced",
+      "name": "Start_TrackProgs", "type": "DWord", "desired": 0,
+      "actual_at_baseline": null, "absent_ok": true, "verdict_at_baseline": "OK"
+    },
+
+    // ── 隱私權與安全性 ────────────────────────────────────────────────────
+    {
+      "id": "privacy-no-advertising-id", "scope": "user",
+      "path": "HKCU:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\AdvertisingInfo",
+      "name": "Enabled", "type": "DWord", "desired": 0,
+      "actual_at_baseline": 0, "verdict_at_baseline": "OK"
+    },
+    {
+      "id": "privacy-no-tailored-experiences", "scope": "user",
+      "path": "HKCU:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Privacy",
+      "name": "TailoredExperiencesWithDiagnosticDataEnabled", "type": "DWord", "desired": 0,
+      "actual_at_baseline": 0, "verdict_at_baseline": "OK"
+    },
+    {
+      "id": "privacy-telemetry-floor", "scope": "machine", "informational": true,
+      "path": "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\DataCollection",
+      "name": "AllowTelemetry", "type": "DWord", "desired": 0,
+      "actual_at_baseline": null, "absent_ok": true, "verdict_at_baseline": "INFO",
+      "note_en": "Setting this to 0 is harmless but does NOT deliver what it says on Pro: Windows 11 Pro floors diagnostic data at 1 (Required/Basic); only Enterprise and Education honour 0. Marked informational so the checker never claims a success it cannot deliver.",
+      "note_zh": "設 0 無害，但在專業版上不會真的生效：Windows 11 專業版的診斷資料下限是 1（必要），只有企業版與教育版吃 0。標為 informational，讓驗證器不會宣告一個它交付不了的成功。"
+    }
+  ],
+
+  // ⚠️ powercfg output is localised (`目前的 AC 電源設定索引`). Match the hex
+  //    value 0x[0-9a-f]{8}, never the label.
+  // ⚠️ powercfg 的輸出是在地化字串，只認 16 進位值，不要認標籤。
+  "power": {
+    "scheme": "SCHEME_CURRENT",
+    "settings": [
+      {
+        "id": "monitor-timeout-ac",
+        "subgroup": "SUB_VIDEO", "setting": "VIDEOIDLE",
+        "command": "powercfg /change monitor-timeout-ac 30",
+        "unit": "minutes", "desired": 30,
+        "actual_at_baseline": 5, "verdict_at_baseline": "DRIFT",
+        "note_en": "一般電源 關閉螢幕 = 30 分鐘. Measured VIDEOIDLE AC index 0x12c = 300 s (5 min) — never applied.",
+        "note_zh": "一般電源 關閉螢幕＝30 分鐘。實測 VIDEOIDLE AC 索引 0x12c＝300 秒（5 分鐘），從未套用。"
+      },
+      {
+        "id": "standby-timeout-ac",
+        "subgroup": "SUB_SLEEP", "setting": "STANDBYIDLE",
+        "command": "powercfg /change standby-timeout-ac 0",
+        "unit": "minutes", "desired": 0, // 0 = never
+        "actual_at_baseline": 0, "verdict_at_baseline": "OK",
+        "note_en": "一般電源 進入睡眠狀態 = 永不. Already correct — the useful negative control for the checker.",
+        "note_zh": "一般電源 進入睡眠狀態＝永不。已符合 —— 這是驗證器的偽陽性對照組。"
+      },
+      {
+        "id": "power-button-action-ac",
+        "subgroup": "SUB_BUTTONS", "setting": "PBUTTONACTION",
+        "command": "powercfg /setacvalueindex SCHEME_CURRENT SUB_BUTTONS PBUTTONACTION 0",
+        "desired": 0, "verify_before_use": true,
+        "note_en": "「關閉螢幕會使我的電腦」= 不要執行任何動作. Confirm the SUB_BUTTONS / PBUTTONACTION aliases on build 26200 first: `powercfg /query SCHEME_CURRENT SUB_BUTTONS`.",
+        "note_zh": "「關閉螢幕會使我的電腦」＝不要執行任何動作。先用 powercfg /query 在 build 26200 上確認別名。"
+      },
+      {
+        "id": "lid-action-ac",
+        "subgroup": "SUB_BUTTONS", "setting": "LIDACTION",
+        "command": "powercfg /setacvalueindex SCHEME_CURRENT SUB_BUTTONS LIDACTION 0",
+        "desired": 0, "verify_before_use": true
+      }
+    ]
+  },
+
+  // Guards the single most dangerous item in this repository: running an ODT
+  // /configure whose Product ID does not match the licensed install, with
+  // <RemoveMSI/> in the file. Checked, never applied automatically.
+  "office": {
+    "registry_path": "HKLM:\\SOFTWARE\\Microsoft\\Office\\ClickToRun\\Configuration",
+    "value": "ProductReleaseIds",
+    "declared": "O365HomePremRetail",
+    "config": "assets/windows/office/configuration-o365-home.xml",
+    "actual_at_baseline": "O365HomePremRetail",
+    "verdict_at_baseline": "OK",
+    "note_en": "The original setting.xml targeted O365ProPlusRetail while this machine runs O365HomePremRetail. `declared` here follows the machine. If you change it, change the `config` path with it — they must agree or the check is theatre.",
+    "note_zh": "原始 setting.xml 指定 O365ProPlusRetail，實機跑的是 O365HomePremRetail。這裡的 declared 跟著實機走。改它就要一起改 config 路徑 —— 兩者不一致的話這個檢查只是做做樣子。"
+  },
+
+  "fonts": [
+    {
+      "family": "Sarasa Mono TC",
+      "file": "SarasaMonoTC-Regular.ttf",
+      "installed_at_baseline": "per-user",
+      "verdict_at_baseline": "OK",
+      "note_en": "Check BOTH %WINDIR%\\Fonts and %LOCALAPPDATA%\\Microsoft\\Windows\\Fonts. On this machine it is per-user only, so a machine-scope-only check reports a false negative. The family name has spaces; the file name does not, and the file name is not a valid font face value.",
+      "note_zh": "兩個位置都要檢查。本機是 per-user 安裝，只查機器範圍會得到假陰性。家族名有空格，檔名沒有，而檔名不是合法的字型 face 值。"
+    }
+  ],
+
+  "terminal": {
+    "settings_path": "%LOCALAPPDATA%\\Packages\\Microsoft.WindowsTerminal_8wekyb3d8bbwe\\LocalState\\settings.json",
+    "fragment": "assets/windows/terminal/settings.fragment.jsonc",
+    "checks": [
+      {
+        "id": "terminal-initial-cols", "json_path": "initialCols", "desired": 100,
+        "actual_at_baseline": null, "verdict_at_baseline": "DRIFT",
+        "note_en": "ROOT level, not profiles.defaults. Putting it under defaults is why '100x24' never took effect.",
+        "note_zh": "在根層級，不在 profiles.defaults。放錯層是「100x24」從未生效的原因。"
+      },
+      {
+        "id": "terminal-initial-rows", "json_path": "initialRows", "desired": 24,
+        "actual_at_baseline": null, "verdict_at_baseline": "DRIFT"
+      },
+      {
+        "id": "terminal-font-face", "json_path": "profiles.defaults.font.face", "desired": "Sarasa Mono TC",
+        "actual_at_baseline": null, "verdict_at_baseline": "DRIFT",
+        "note_en": "profiles.defaults is currently an empty object {}. Note the value is the family name 'Sarasa Mono TC', not the file name 'SarasaMonoTC' — a wrong face falls back to Cascadia silently.",
+        "note_zh": "profiles.defaults 目前是空物件 {}。值必須是家族名 Sarasa Mono TC，不是檔名 SarasaMonoTC —— 填錯會靜默退回 Cascadia。"
+      }
+    ]
+  }
+}

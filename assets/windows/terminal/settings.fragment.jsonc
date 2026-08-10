@@ -1,0 +1,31 @@
+// Windows Terminal — the fragment to merge into
+//   %LOCALAPPDATA%\Packages\Microsoft.WindowsTerminal_8wekyb3d8bbwe\LocalState\settings.json
+//
+// Merge it; never replace the file. The live settings.json holds machine-specific
+// `defaultProfile` GUIDs and dynamically generated profile entries (WSL, Azure Cloud
+// Shell) that cannot be reconstructed from source.
+//
+// Two corrections to the original hand-written note (軟體配置.txt lines 39-42):
+//
+//   1. `initialCols` / `initialRows` are ROOT-level settings. They are not valid
+//      inside `profiles.defaults`, which is why "100x24" never took effect.
+//   2. The font face is the family name `Sarasa Mono TC` (with spaces), not the
+//      file name `SarasaMonoTC`. A wrong face name falls back to Cascadia Mono
+//      silently — no error, no warning.
+//
+// "run this profile as administrator" is `"elevate": true` on the PowerShell Core
+// profile itself; it is already set on this machine and is not part of this fragment
+// because the profile GUID is machine-specific.
+{
+  "initialCols": 100,
+  "initialRows": 24,
+
+  "profiles": {
+    "defaults": {
+      "font": {
+        "face": "Sarasa Mono TC",
+        "size": 12
+      }
+    }
+  }
+}

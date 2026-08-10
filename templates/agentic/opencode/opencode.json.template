@@ -1,0 +1,25 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+
+  // The only part of opencode.json this repository owns.
+  // {{AGENTS_MD}} is substituted by Install-AgenticLayer.ps1.
+  //
+  // 本倉庫只負責 opencode.json 的這一段。
+  "instructions": ["{{AGENTS_MD}}"]
+
+  // NOT reproduced here, deliberately:
+  //
+  //   "mcp": { "node_repl": { ... } }
+  //     The live file points at an executable inside Codex's per-runtime
+  //     directory, addressed by a content hash. On the machine this was written
+  //     from, that hash was already STALE relative to Codex's current runtime —
+  //     opencode was pointing at a path Codex had since replaced. Vendoring a
+  //     hash guarantees repeating that failure on every machine.
+  //
+  //   刻意不收 mcp.node_repl：實檔指向 Codex 每個 runtime 的雜湊目錄，
+  //   而原機器上那個雜湊已經過期，opencode 指著一條 Codex 早已換掉的路徑。
+  //   把雜湊收進版控只會保證每台機器都重蹈覆轍。
+  //
+  // If you want that MCP server, let Codex write it, or point it at a path you
+  // resolve at run time.
+}

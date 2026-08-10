@@ -1,0 +1,19 @@
+* text=auto eol=lf
+
+# .reg files are UTF-16LE with a BOM and CRLF line endings.
+# Any normalisation strips the BOM and regedit then silently refuses the file.
+# Mark them binary so Git never touches the bytes.
+*.reg    -text
+
+# Consumed by Windows-native tooling; keep CRLF.
+*.ps1    text eol=crlf
+*.psd1   text eol=crlf
+*.psm1   text eol=crlf
+*.xml    text eol=crlf
+
+*.md     text eol=lf
+*.yaml   text eol=lf
+*.yml    text eol=lf
+*.json   text eol=lf
+*.jsonc  text eol=lf
+*.sh     text eol=lf

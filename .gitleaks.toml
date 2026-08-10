@@ -1,0 +1,46 @@
+title = "sy5tem-ADE"
+
+[extend]
+useDefault = true
+
+[[rules]]
+id = "anthropic-api-key"
+description = "Anthropic API key"
+regex = '''sk-ant-[A-Za-z0-9_\-]{20,}'''
+keywords = ["sk-ant-"]
+
+[[rules]]
+id = "ade-hardcoded-user-profile"
+description = "Hardcoded Windows user profile path (must be parameterised)"
+regex = '''[Cc]:[\\/]+Users[\\/]+(?!<|\{\{|%|USERNAME|你的|your)[A-Za-z0-9._-]+'''
+keywords = ["C:\\Users", "C:/Users"]
+
+[[rules]]
+id = "ade-hostname"
+description = "Machine hostname leaked into tracked content"
+regex = '''LAPTOP-WIN11-MS'''
+keywords = ["LAPTOP-"]
+
+[allowlist]
+description = "Reviewed, known-safe literals"
+paths = [
+  '''LICENSE''',
+  '''\.gitleaks\.toml''',
+]
+regexes = [
+  # Template placeholders and documented substitution tokens.
+  '''\{\{[A-Za-z_]+\}\}''',
+  '''%USERPROFILE%''',
+  # Windows shell CLSIDs used by the File Explorer registry tweaks.
+  # These are Microsoft-assigned constants, not machine identifiers.
+  '''\{f874310e-b6b7-47dc-bc84-b9e6b38f5903\}''',
+  '''\{e88865ea-0e1c-4e20-9aa6-edcd0212c87c\}''',
+  # Windows Terminal built-in profile GUIDs (constant across all machines).
+  '''\{574e775e-4f2a-5b96-ac1e-a2962a402336\}''',
+  '''\{61c54bbd-c2c6-5271-96e7-009a87ff44bf\}''',
+  '''\{0caa0dad-35be-5f56-a8ff-afceeeaa6101\}''',
+  '''\{b453ae62-4e3d-5e58-b989-0a998ec441b8\}''',
+  '''\{0a93b754-aeab-5e8c-a63c-76f0996b6f6b\}''',
+  # Default Windows "Balanced" power scheme GUID.
+  '''381b4222-f694-41f0-9685-ff5bb260df2e''',
+]

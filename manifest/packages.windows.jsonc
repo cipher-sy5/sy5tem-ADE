@@ -1,0 +1,244 @@
+// ─────────────────────────────────────────────────────────────────────────────
+// packages.windows.jsonc — the single source of truth for what belongs on this
+// machine. Hand-curated. Read by Install-Packages.ps1 and Test-AdeDrift.ps1.
+//
+// 本檔是「這台機器該有什麼」的唯一真相來源，人工維護。
+//
+// Format note: JSONC, not YAML. PowerShell 7's ConvertFrom-Json accepts // and
+// /* */ comments and trailing commas natively, so the scripts parse this with
+// zero external modules. A YAML manifest would need powershell-yaml from the
+// gallery — a dependency the bootstrap itself would have to install first.
+//
+// 格式說明：用 JSONC 而非 YAML。PowerShell 7 的 ConvertFrom-Json 原生吃註解與
+// 尾逗號，腳本零相依即可解析；YAML 則需要先從 gallery 安裝模組，
+// 而那個模組要由 bootstrap 自己去裝 —— 順序上就轉不過來。
+//
+// ── The `state` field is the point of this file ──────────────────────────────
+//
+//   "required"       must be installed
+//   "optional"       install when the situation calls for it; absence is not drift
+//   "planned"        wanted, not installed yet
+//   "evaluated-out"  considered and rejected — presence IS drift; `reason` required
+//   "unresolved"     the identifier itself is broken or unverifiable
+//
+// The predecessor of this file (軟體配置.txt) could only express "install this".
+// So VLC, NanaZip, Cursor, Chocolatey, Docker, three VPN clients, AnyDesk,
+// VcXsrv, Snipaste and GitHub Desktop sat in it for months pretending to be the
+// current state while none of them were installed.
+//
+// **When you stop using a package, change its `state` and add a `reason`.
+// Do not delete the line.**
+//
+// 前身 軟體配置.txt 只能表達「要裝」，於是十幾個從未安裝的套件長期假裝是現況。
+// **不要再用它時請改 `state` 並補 `reason`，不要刪行。**
+// ─────────────────────────────────────────────────────────────────────────────
+{
+  "version": 1,
+  "platform": "windows",
+  "baseline": { "os": "Windows 11 Pro", "build": 26200, "locale": "zh-TW", "measured": "2026-08-11" },
+
+  // Dependency runtimes pulled in by other packages. They appear in `winget list`
+  // but they are not intent — comparing against them is pure noise (~15 of the 43
+  // winget-source entries here). Kept as a reviewable list, not buried in script.
+  "ignore": [
+    "Microsoft.VCLibs.*",
+    "Microsoft.VCRedist.*",
+    "Microsoft.UI.Xaml.*",
+    "Microsoft.WindowsAppRuntime.*",
+    "Microsoft.DotNet.Native.*",
+    "Microsoft.AppInstaller",
+    "Python.Launcher" // pulled in by Python.Python.*
+  ],
+
+  "packages": [
+    // ───────────────────────────── OS baseline ─────────────────────────────
+    {
+      "id": "Microsoft.WSL", "source": "winget", "name": "Windows Subsystem for Linux",
+      "category": "os-baseline", "state": "required",
+      "note_en": "The Store/MSIX build. Needs only the VirtualMachinePlatform optional feature — NOT the legacy 'Windows 子系統 Linux 版' feature the original note told you to enable. See features.windows.jsonc.",
+      "note_zh": "Store／MSIX 版，只需要 VirtualMachinePlatform 選用功能，不需要原文件叫你開的 legacy「Windows 子系統 Linux 版」。"
+    },
+    {
+      "id": "Microsoft.PowerShell", "source": "winget", "name": "PowerShell 7",
+      "category": "os-baseline", "state": "required",
+      "note_en": "Every script in scripts/ requires PowerShell 7+. Windows PowerShell 5.1 is not enough.",
+      "note_zh": "scripts/ 下所有腳本都要求 PowerShell 7 以上，5.1 不夠用。"
+    },
+    {
+      "id": "Microsoft.WindowsTerminal", "source": "winget", "name": "Windows Terminal",
+      "category": "os-baseline", "state": "required"
+    },
+
+    // ──────────────────────────── Agent clients ────────────────────────────
+    // The reason this machine exists. Note how few of these come from winget.
+    {
+      "id": "@anthropic-ai/claude-code", "source": "npm", "name": "Claude Code",
+      "category": "agent-clients", "state": "required",
+      "note_en": "Installed globally via npm, NOT winget. The original note said `winget install Anthropic.ClaudeCode`; that package does exist (2.1.224) but is not how this machine got it. npm is the canonical route here because it is the one that self-updates.",
+      "note_zh": "用 npm 全域安裝，不是 winget。原文件寫 `winget install Anthropic.ClaudeCode`，該套件確實存在（2.1.224），但實機不是那樣裝的。npm 是這裡的正典路徑。"
+    },
+    { "id": "@openai/codex",     "source": "npm", "name": "OpenAI Codex CLI", "category": "agent-clients", "state": "required" },
+    { "id": "@google/gemini-cli","source": "npm", "name": "Gemini CLI",       "category": "agent-clients", "state": "required" },
+    { "id": "opencode-ai",       "source": "npm", "name": "opencode",         "category": "agent-clients", "state": "required" },
+    { "id": "GitHub.Copilot",    "source": "winget", "name": "GitHub Copilot CLI", "category": "agent-clients", "state": "required" },
+    { "id": "Google.AntigravityCLI", "source": "winget", "name": "Antigravity CLI", "category": "agent-clients", "state": "optional" },
+    {
+      "id": "grok", "source": "manual", "name": "Grok CLI",
+      "category": "agent-clients", "state": "optional",
+      "note_en": "Vendor installer; lands in %USERPROFILE%\\.grok\\bin. No winget package exists.",
+      "note_zh": "廠商自有安裝程式，裝在 %USERPROFILE%\\.grok\\bin，winget 無此套件。"
+    },
+    {
+      "id": "farion1231.CC-Switch", "source": "winget", "name": "CC Switch",
+      "category": "agent-clients", "state": "required",
+      "note_en": "The de-facto orchestrator of the agentic layer: switches providers across eight apps and syncs skills into Claude/Codex/Grok/Cursor. Runs at login. Its database holds API keys and is never committed.",
+      "note_zh": "agentic 層的實質協調者：跨八個 app 切換供應商，並把 skills 同步到 Claude／Codex／Grok／Cursor。開機自動啟動。其資料庫含 API 金鑰，永不入庫。"
+    },
+    { "id": "Anthropic.Claude", "source": "winget", "name": "Claude (desktop)", "category": "agent-clients", "state": "optional" },
+    {
+      "id": "9NT1R1C2HH7J", "source": "msstore", "name": "ChatGPT",
+      "category": "agent-clients", "state": "optional",
+      "note_en": "Publisher OpenAI. The original note carried only the opaque Store ID with no human-readable name — resolved here via `winget show --source msstore`. Present on this machine as MSIX package OpenAI.Codex.",
+      "note_zh": "發行者 OpenAI。原文件只有不透明的 Store ID、沒有名稱，此處已查明。實機以 MSIX 套件 OpenAI.Codex 存在。"
+    },
+    {
+      "id": "XP8JNQFBQH6PVF", "source": "msstore", "name": "Perplexity AI",
+      "category": "agent-clients", "state": "unresolved",
+      "note_en": "Identified from apps.microsoft.com as Perplexity AI, but `winget show --source msstore` returns 'no package found' and the DisplayCatalog API 404s — it cannot be installed through winget. Install from the Store app, or drop this entry. Also: the original note's line for this ID used an EN DASH (`–silent`, U+2013) instead of `--silent`, so the silent flag never took effect.",
+      "note_zh": "由 Store 網頁查明是 Perplexity AI，但 winget 的 msstore 索引查無此套件，無法用 winget 安裝 —— 請改用 Store app，或刪掉這一條。另：原文件這一行的 `–silent` 是 U+2013 全形連字號，該旗標從未生效。"
+    },
+    {
+      "id": "Anysphere.Cursor", "source": "winget", "name": "Cursor",
+      "category": "agent-clients", "state": "optional",
+      "note_en": "Not installed. A .cursor/ CLI config and 18 Cursor skills exist on this machine, so Cursor has been used — as CLI only.",
+      "note_zh": "未安裝。但機器上有 .cursor/ 的 CLI 設定與 18 支 skill，表示曾以 CLI 形式使用。"
+    },
+
+    // ─────────────────────────── Dev toolchain ─────────────────────────────
+    { "id": "Git.Git", "source": "winget", "name": "Git", "category": "dev-toolchain", "state": "required" },
+    {
+      "id": "GitHub.cli", "source": "winget", "name": "GitHub CLI",
+      "category": "dev-toolchain", "state": "required",
+      "note_en": "Also the GitHub auth path for this machine — there is no ~/.ssh/config and no keypair.",
+      "note_zh": "本機的 GitHub 認證走這條；沒有 ~/.ssh/config，也沒有金鑰對。"
+    },
+    {
+      "id": "OpenJS.NodeJS", "source": "winget", "name": "Node.js",
+      "category": "dev-toolchain", "state": "required",
+      "note_en": "Load-bearing — four agent CLIs are npm globals, and the Claude Code statusline execs node directly.",
+      "note_zh": "承重元件 —— 四支 agent CLI 是 npm 全域套件，Claude Code 的 statusline 也直接呼叫 node。"
+    },
+    {
+      "id": "Python.Python.3.12", "source": "winget", "name": "Python 3.12",
+      "category": "dev-toolchain", "state": "required",
+      "note_en": "The machine has 3.12.10. The original note prescribed 3.14 — see the `planned` entry below. Recorded as required at 3.12 because that is the truth; upgrading is a separate decision, not a documentation fix.",
+      "note_zh": "實機是 3.12.10。原文件寫 3.14，見下方 planned 那條。這裡照實記 3.12 —— 升級是獨立裁決，不是改文件就算數。"
+    },
+    {
+      "id": "Python.Python.3.14", "source": "winget", "name": "Python 3.14",
+      "category": "dev-toolchain", "state": "planned",
+      "note_en": "What the original note asked for. Not installed. Decide, then move one of these two entries.",
+      "note_zh": "原文件要的版本，未安裝。裁決後把這兩條其中一條改狀態。"
+    },
+    {
+      "id": "EclipseAdoptium.Temurin.17.JDK", "source": "winget", "name": "Temurin 17 JDK",
+      "category": "dev-toolchain", "state": "optional",
+      "note_en": "Present for Android Studio / Gradle. Undeclared in the original note.",
+      "note_zh": "為 Android Studio／Gradle 而裝，原文件沒寫。"
+    },
+    {
+      "id": "BrechtSanders.WinLibs.POSIX.UCRT", "source": "winget", "name": "WinLibs GCC (POSIX threads, UCRT)",
+      "category": "dev-toolchain", "state": "optional",
+      "note_en": "Undeclared in the original note. Overlaps with the MSVC build tools below — pick one deliberately.",
+      "note_zh": "原文件沒寫。與下方的 MSVC build tools 功能重疊，該刻意擇一。"
+    },
+    {
+      "id": "Microsoft.VisualStudio.2022.BuildTools", "source": "winget", "name": "Visual C++ Build Tools",
+      "category": "dev-toolchain", "state": "planned",
+      "install_override": "--quiet --wait --norestart --add Microsoft.VisualStudio.Workload.VCTools --includeRecommended",
+      "note_en": "Needed for pip packages that compile C extensions. The original note said 'download from the VS site, check the first three items of 使用 C++ 的桌面開發' — not reproducible, nobody can tell which three. The install_override above expresses the same intent as a command.",
+      "note_zh": "pip 編譯 C 擴充需要它。原文件寫「使用 C++ 的桌面開發 前三項」，無法重現 —— 沒人知道是哪三項。上面的 install_override 把同一個意圖寫成指令。"
+    },
+    {
+      "id": "BurntSushi.ripgrep.MSVC", "source": "winget", "name": "ripgrep",
+      "category": "dev-toolchain", "state": "required",
+      "note_en": "Used by the agent CLIs for search, and by this repo's own de-identification checks.",
+      "note_zh": "agent CLI 用它搜尋，本倉的去識別檢查也用它。"
+    },
+    { "id": "SQLite.SQLite", "source": "winget", "name": "SQLite", "category": "dev-toolchain", "state": "optional" },
+    { "id": "Gyan.FFmpeg",   "source": "winget", "name": "FFmpeg", "category": "dev-toolchain", "state": "optional" },
+    {
+      "id": "Gitleaks.Gitleaks", "source": "winget", "name": "gitleaks",
+      "category": "dev-toolchain", "state": "planned",
+      "note_en": "Secret scanning before this repository is pushed anywhere public. See .gitleaks.toml.",
+      "note_zh": "本倉推上公開位置前的秘密掃描工具，見 .gitleaks.toml。"
+    },
+
+    // ────────────────────────── Editors / apps ─────────────────────────────
+    { "id": "Notepad++.Notepad++", "source": "winget", "name": "Notepad++", "category": "editors", "state": "required" },
+    {
+      "id": "Obsidian.Obsidian", "source": "winget", "name": "Obsidian",
+      "category": "editors", "state": "required",
+      "note_en": "The vault side of sy5tem-dev-flow lives here. Undeclared in the original note.",
+      "note_zh": "sy5tem-dev-flow 的 vault 端靠它，原文件沒寫。"
+    },
+    {
+      "id": "Google.AndroidStudio", "source": "winget", "name": "Android Studio",
+      "category": "editors", "state": "optional",
+      "note_en": "For the sy5tem-link project. Undeclared in the original note.",
+      "note_zh": "為 sy5tem-link 專案而裝，原文件沒寫。"
+    },
+
+    // ────────────────────────────── Browsers ───────────────────────────────
+    {
+      "id": "Mozilla.Firefox.zh-TW", "source": "winget", "name": "Firefox (zh-TW)",
+      "category": "browsers", "state": "required",
+      "note_en": "See assets/windows/firefox/user.js for the translation prefs.",
+      "note_zh": "翻譯相關 pref 見 assets/windows/firefox/user.js。"
+    },
+    { "id": "Google.Chrome", "source": "winget", "name": "Chrome", "category": "browsers", "state": "required" },
+
+    // ─────────────────────────────── Network ───────────────────────────────
+    {
+      "id": "Tailscale.Tailscale", "source": "winget", "name": "Tailscale",
+      "category": "network", "state": "required",
+      "note_en": "Installed and undeclared in the original note — which instead listed three consumer VPN clients, none of which are installed. This is what actually does the job.",
+      "note_zh": "已安裝但原文件沒寫；原文件反而列了三家消費級 VPN，一個都沒裝。實際在做這件事的是它。"
+    },
+    { "id": "OpenVPNTechnologies.OpenVPNConnect", "source": "winget", "name": "OpenVPN Connect", "category": "network", "state": "optional", "note_zh": "未安裝，視場景。" },
+    { "id": "Proton.ProtonVPN",   "source": "winget", "name": "Proton VPN", "category": "network", "state": "optional", "note_zh": "未安裝，視場景。" },
+    { "id": "NordSecurity.NordVPN","source": "winget", "name": "NordVPN",   "category": "network", "state": "optional", "note_zh": "未安裝，視場景。" },
+    { "id": "AnyDesk.AnyDesk",    "source": "winget", "name": "AnyDesk",    "category": "network", "state": "optional", "note_zh": "未安裝，僅遠端支援時需要。" },
+
+    // ────────────────────────────── Utilities ──────────────────────────────
+    { "id": "M2Team.NanaZip", "source": "winget", "name": "NanaZip", "category": "utilities", "state": "planned", "note_zh": "壓縮工具。原文件有列，從未安裝。" },
+    { "id": "liule.Snipaste", "source": "winget", "name": "Snipaste", "category": "utilities", "state": "planned", "note_zh": "截圖釘選工具。原文件有列，從未安裝。" },
+    { "id": "VideoLAN.VLC",   "source": "winget", "name": "VLC", "category": "utilities", "state": "optional", "note_zh": "未安裝。" },
+    {
+      "id": "marha.VcXsrv", "source": "winget", "name": "VcXsrv",
+      "category": "utilities", "state": "optional",
+      "note_en": "X server for GUI apps under WSL. Not installed, and largely superseded by WSLg, which ships with the Store build of WSL already on this machine.",
+      "note_zh": "給 WSL GUI 程式用的 X server。未安裝，且大致已被 WSLg 取代 —— 本機的 Store 版 WSL 已內建 WSLg。"
+    },
+
+    // ──────────────────────── Considered and rejected ──────────────────────
+    {
+      "id": "Chocolatey.Chocolatey", "source": "winget", "name": "Chocolatey",
+      "category": "package-managers", "state": "evaluated-out",
+      "reason_en": "A second general-purpose package manager alongside winget, with no workload that needs it. Never installed.",
+      "reason_zh": "在 winget 之外再多一個通用套件管理器，卻沒有非它不可的用途。從未安裝。"
+    },
+    {
+      "id": "Docker.DockerDesktop", "source": "winget", "name": "Docker Desktop",
+      "category": "virtualization", "state": "evaluated-out",
+      "reason_en": "Carried a 'VM env conflict' note in the original checklist and was never installed. Docker Desktop's WSL2 backend contends with the Hyper-V / VirtualMachinePlatform configuration this machine uses. Re-open this as a deliberate decision, not by accident.",
+      "reason_zh": "原檢查清單就註記「VM env conflict」，且從未安裝。Docker Desktop 的 WSL2 後端與本機的 Hyper-V／VirtualMachinePlatform 配置相互牽制。要重開這條請當成一次明確的裁決，不要順手裝。"
+    },
+    {
+      "id": "GitHub.GitHubDesktop", "source": "winget", "name": "GitHub Desktop",
+      "category": "dev-toolchain", "state": "evaluated-out",
+      "reason_en": "Superseded by `gh` plus the Git CLI, both installed. Never installed.",
+      "reason_zh": "已被 `gh` 與 Git CLI 取代（兩者都已安裝）。從未安裝。"
+    }
+  ]
+}

@@ -1,0 +1,18 @@
+# GEMINI.md
+
+@{{AGENTS_MD}}
+
+<!--
+  Gemini CLI reads ~/.gemini/GEMINI.md and follows `@` imports.
+
+  {{AGENTS_MD}} is substituted with the absolute path to the canonical
+  AGENTS.md by Install-AgenticLayer.ps1. Gemini's import needs a real path, so
+  unlike Claude Code (which accepts `@~/...`) this one cannot stay relative —
+  which is exactly why it is a template rather than a committed file. The live
+  file on the original machine hard-codes a user profile path.
+
+  Gemini CLI 讀 ~/.gemini/GEMINI.md 並跟隨 `@` import。
+  {{AGENTS_MD}} 由 Install-AgenticLayer.ps1 代換成正典 AGENTS.md 的絕對路徑。
+  Gemini 的 import 需要真實路徑（不像 Claude Code 可用 `@~/...`），
+  所以這裡只能是樣板 —— 原機器上的實檔寫死了使用者設定檔路徑。
+-->

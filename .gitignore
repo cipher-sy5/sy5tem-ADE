@@ -1,0 +1,59 @@
+# ─────────────────────────────────────────────────────────────
+# Secrets — blocked at any depth, even if copied in by accident.
+# See docs/*/windows/50-agentic-layer.md for the full inventory.
+# ─────────────────────────────────────────────────────────────
+**/.credentials.json
+**/auth.json
+**/oauth_creds.json
+**/google_accounts.json
+**/codex_oauth_auth.json
+**/installation_id
+**/.sandbox-secrets/
+**/cli-config.json
+**/cc-switch.db*
+**/.cc-switch/
+.claude.json
+.claude/settings.local.json
+**/.claude/settings.local.json
+*.key
+*.pem
+*.pfx
+id_rsa*
+id_ed25519*
+.env
+.env.*
+!.env.example
+
+# ─────────────────────────────────────────────────────────────
+# Machine-identifying run output — never committed.
+# ─────────────────────────────────────────────────────────────
+_local/
+_backup/
+artifacts/
+*.local.*
+**/*.actual.*
+machine-state.*.json
+*.log
+
+# ─────────────────────────────────────────────────────────────
+# Third-party binaries — fetched at run time, never redistributed.
+# See assets/windows/office/README.md.
+# ─────────────────────────────────────────────────────────────
+*.exe
+*.msi
+*.msix
+*.appx
+*.ttf
+*.otf
+*.zip
+office365-setup/
+assets/windows/office/setup.exe
+
+# ─────────────────────────────────────────────────────────────
+# Noise
+# ─────────────────────────────────────────────────────────────
+Thumbs.db
+desktop.ini
+$RECYCLE.BIN/
+node_modules/
+__pycache__/

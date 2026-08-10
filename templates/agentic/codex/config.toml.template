@@ -1,0 +1,53 @@
+# Codex CLI — the hand-written subset of ~/.codex/config.toml.
+#
+# This is NOT the whole file. The live config is roughly half machine-generated:
+# runtime executable paths under AppData\Local\OpenAI\Codex\runtimes\<hash>\,
+# a named pipe GUID, a trusted-client SHA256 allowlist, per-project trust
+# entries, and hook hash pins. All of that is written by Codex itself, changes
+# on every runtime update, and identifies one machine. None of it belongs in a
+# public repository, and copying it onto a different machine would break Codex
+# rather than configure it.
+#
+# 這不是完整檔案。實際設定約有一半是 Codex 自己產生的：runtime 執行檔路徑、
+# named pipe GUID、可信客戶端 SHA256 白名單、逐專案 trust、hook 雜湊 pin。
+# 那些每次 runtime 更新都會變、且能識別特定機器 —— 不該進公開倉庫，
+# 複製到別台機器也只會弄壞 Codex，不會設定好它。
+#
+# Merge these keys into an existing ~/.codex/config.toml. Do not replace it.
+# 把這些鍵合併進既有的 ~/.codex/config.toml，不要整檔覆蓋。
+
+approvals_reviewer     = "user"
+model                  = "gpt-5.6-sol"
+model_reasoning_effort = "xhigh"
+
+[features]
+hooks   = true
+js_repl = false
+
+[windows]
+# "elevated" lets Codex run elevated commands inside its sandbox.
+# Understand what that means for your threat model before copying it.
+# 這代表 Codex 可在沙箱內執行提權指令，照抄前請先確認你接受這個風險。
+sandbox = "elevated"
+
+[desktop]
+conversationDetailMode      = "STEPS_PROSE"
+ambient-suggestions-enabled = false
+followUpQueueMode           = "queue"
+show-context-window-usage   = true
+
+[tui]
+status_line            = ["model-with-reasoning", "current-dir", "permissions", "five-hour-limit", "weekly-limit"]
+status_line_use_colors = true
+
+# Third-party plugin marketplace, public git source — safe to share.
+# The other two marketplaces on this machine are local paths into Codex's own
+# bundled runtime and are recreated by Codex, so they are not reproduced here.
+[marketplaces.sol-advisor]
+source_type = "git"
+source      = "https://github.com/DannyMac180/sol-advisor.git"
+ref         = "main"
+
+# The agent contract itself is not configured here. ~/.codex/AGENTS.md is an
+# NTFS symlink to the canonical AGENTS.md — see Install-AgenticLayer.ps1.
+# agent 契約不在這裡設定；~/.codex/AGENTS.md 是指向正典 AGENTS.md 的 NTFS symlink。

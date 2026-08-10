@@ -54,10 +54,12 @@ Linux 之後補（WSL2 Ubuntu 已經在機器上了）。
 | agentic 層部署 `Install-AgenticLayer.ps1` | 🟡 已建成，`-WhatIf` 已驗證；**冪等性尚未用連跑兩次實測** |
 | 雙語文件 | ✅ 6 篇 × 2 語言 + Linux 佔位 |
 | 去識別化樣板 | ✅ Claude／Codex／Gemini／opencode 四份，路徑已參數化 |
-| secret scan | 🟡 CI workflow 已寫；**gitleaks 尚未安裝、尚未實跑** |
-| git 版控 | ❌ **尚未 `git init`**。本倉庫目前不在版控下 |
-| GitHub 公開倉 | ❌ 尚未建立 |
+| secret scan | ✅ **CI 已綠**。gitleaks 每次推送掃全歷史；倉庫本身也開啟了 GitHub secret scanning 與 push protection |
+| 去識別化檢查 | ✅ **CI 已綠**。機器專屬識別字串在執行期推導、不寫進檢查器，所以 fork 的人也能用 |
+| git 版控 | ✅ 已發佈於 <https://github.com/cipher-sy5/sy5tem-ADE> |
 | Linux | ❌ 只有佔位頁 |
+
+提交身分使用 GitHub 的 noreply 位址，真實 email 不會進入永久的公開歷史。
 
 ---
 

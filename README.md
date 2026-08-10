@@ -63,10 +63,13 @@ An honest table. ❌ means not built. Please do not read it as built.
 | Agentic deploy `Install-AgenticLayer.ps1` | 🟡 built, `-WhatIf` verified; **idempotency not yet proven by two consecutive real runs** |
 | Bilingual docs | ✅ 6 pages × 2 languages, plus the Linux placeholder |
 | De-identified templates | ✅ Claude / Codex / Gemini / opencode, paths parameterised |
-| Secret scanning | 🟡 CI workflow written; **gitleaks not installed, never run** |
-| Version control | ❌ **`git init` has not been run.** This repository is not under version control yet |
-| Public GitHub repo | ❌ not created |
+| Secret scanning | ✅ **CI green.** gitleaks scans the full history on every push; GitHub secret scanning and push protection are both enabled on the repo |
+| De-identification check | ✅ **CI green.** Machine-specific identifiers are derived at run time, never written into the checkers — so this works for a fork too |
+| Version control | ✅ published at <https://github.com/cipher-sy5/sy5tem-ADE> |
 | Linux | ❌ placeholder page only |
+
+Commit identity uses GitHub's noreply address, so no real email enters the
+permanent public history.
 
 ---
 

@@ -9,17 +9,22 @@ description = "Anthropic API key"
 regex = '''sk-ant-[A-Za-z0-9_\-]{20,}'''
 keywords = ["sk-ant-"]
 
+# Paths must be parameterised (%USERPROFILE%, ~, {{PLACEHOLDER}}), never spelled out.
+#
+# ⚠️ gitleaks uses the RE2 engine, which has NO lookahead and NO lookbehind.
+# A `(?!...)` compiles fine in .NET and PCRE and then panics the scanner here —
+# it did, on this repository's first CI run. Express exclusions through the
+# [allowlist] block instead.
 [[rules]]
 id = "ade-hardcoded-user-profile"
 description = "Hardcoded Windows user profile path (must be parameterised)"
-regex = '''[Cc]:[\\/]+Users[\\/]+(?!<|\{\{|%|USERNAME|你的|your)[A-Za-z0-9._-]+'''
+regex = '''[Cc]:[\\/]+Users[\\/]+[A-Za-z0-9._-]+'''
 keywords = ["C:\\Users", "C:/Users"]
 
-[[rules]]
-id = "ade-hostname"
-description = "Machine hostname leaked into tracked content"
-regex = '''LAPTOP-WIN11-MS'''
-keywords = ["LAPTOP-"]
+# No rule names this machine's hostname or the author's address. A public
+# repository that publishes "here are the identifiers to search for" defeats
+# the purpose. Machine-specific identity is derived at run time instead —
+# see scripts/Test-RepoHygiene.ps1.
 
 [allowlist]
 description = "Reviewed, known-safe literals"
@@ -28,6 +33,8 @@ paths = [
   '''\.gitleaks\.toml''',
 ]
 regexes = [
+  # The RE2-safe way to say "unless it is a documented placeholder".
+  '''[Cc]:[\\/]+Users[\\/]+(<|\{\{|%|USERNAME|your|you)''',
   # Template placeholders and documented substitution tokens.
   '''\{\{[A-Za-z_]+\}\}''',
   '''%USERPROFILE%''',

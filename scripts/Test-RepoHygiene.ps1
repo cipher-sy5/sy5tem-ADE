@@ -47,18 +47,36 @@ $files = Get-ChildItem $root -Recurse -File -Force |
 # ── 1. Identity ─────────────────────────────────────────────────────────────
 # LICENSE legitimately carries the copyright holder; .gitleaks.toml carries the
 # patterns it searches for. Everything else must be clean.
+# Machine-specific identity is DERIVED AT RUN TIME, never written into this
+# file. Two reasons, and the second is the important one:
+#
+#   1. Hardcoding the strings makes the checker match itself. It did — the first
+#      CI run failed because this script and the workflow both listed the very
+#      literals they hunt for, and exempting them by path just puts a hole in
+#      the check.
+#   2. A public repository that publishes "here is the hostname and address to
+#      look for" has leaked exactly what it set out to protect.
+#
+# Derived this way, the check also works for anyone who forks this.
+#
+# 機器專屬的識別字串一律在執行期推導，不寫進本檔：寫死會讓檢查器命中自己，
+# 而且公開倉列出「要找的主機名與地址」本身就是洩漏。
 $identity = @(
-    'C:[\\/]+Users[\\/]+Agent\b'
-    'sunyan5'
-    'LAPTOP-WIN11-MS'
-    # A credential key with a value after it. Naming these fields in prose is
-    # exactly what the documentation is supposed to do; carrying one with a
-    # value attached is the actual leak.
-    '"(oauthAccount|installation_id|machineID|userID)"\s*:\s*"'
+    "[Cc]:[\\/]+Users[\\/]+$([regex]::Escape($env:USERNAME))\b"
+    # A credential key with a value attached. Naming these fields in prose is
+    # what the documentation is for; carrying one with a value is the leak.
+    '"(oauthAccount|installation_id|machineID|userID|authId)"\s*:\s*"'
 )
+if ($env:COMPUTERNAME) { $identity += [regex]::Escape($env:COMPUTERNAME) }
+$gitEmail = (& git -C $root config user.email 2>$null)
+if ($gitEmail -and $gitEmail -notmatch 'users\.noreply\.github\.com') {
+    $identity += [regex]::Escape($gitEmail)
+}
+
 $exempt = @(
-    'LICENSE', '.gitleaks.toml', 'Test-RepoHygiene.ps1', 'secret-scan.yml',
-    '.gitignore'   # its whole job is to name the files that must never appear
+    'LICENSE',        # legitimately carries the copyright holder
+    '.gitleaks.toml', # carries the patterns it searches for
+    '.gitignore'      # its whole job is to name the files that must never appear
 )
 $hits = foreach ($f in $files | Where-Object { $_.Name -notin $exempt -and $_.Extension -notin '.exe', '.ttf' }) {
     foreach ($rx in $identity) {
@@ -69,7 +87,21 @@ $hits = foreach ($f in $files | Where-Object { $_.Name -notin $exempt -and $_.Ex
 Add-Check 'no identity-bearing strings' $(if ($hits) { 'DRIFT' } else { 'OK' }) ($hits -join '; ')
 
 # ── 2. Secret shapes ────────────────────────────────────────────────────────
-$secretRx = 'sk-ant-|sk-proj-|ghp_[A-Za-z0-9]{36}|gho_[A-Za-z0-9]{36}|github_pat_|AIza[0-9A-Za-z_-]{35}|xox[baprs]-|BEGIN (RSA|OPENSSH|EC|DSA|PGP) PRIVATE KEY'
+# Every pattern requires the high-entropy tail, not just the vendor prefix.
+# Two reasons: a bare `sk-ant-` in prose is not a secret, and — the reason this
+# was rewritten — a prefix-only pattern makes this file match itself. Exempting
+# the checker would have hidden the hole instead of closing it.
+#
+# 每個樣式都要求真正的亂數尾段，不只是廠商前綴。前綴本身不是秘密，
+# 而且只比對前綴會讓這個檔案命中自己 —— 把檢查器加進例外只是把洞藏起來。
+$secretRx = 'sk-ant-[A-Za-z0-9_\-]{24,}|' +
+            'sk-proj-[A-Za-z0-9_\-]{24,}|' +
+            'ghp_[A-Za-z0-9]{36}|' +
+            'gho_[A-Za-z0-9]{36}|' +
+            'github_pat_[A-Za-z0-9_]{30,}|' +
+            'AIza[0-9A-Za-z_-]{35}|' +
+            'xox[baprs]-[A-Za-z0-9-]{12,}|' +
+            '-----BEGIN (RSA|OPENSSH|EC|DSA|PGP) PRIVATE KEY-----'
 $secretHits = foreach ($f in $files | Where-Object { $_.Name -notin $exempt -and $_.Extension -notin '.exe', '.ttf' }) {
     $m = Select-String -LiteralPath $f.FullName -Pattern $secretRx -ErrorAction SilentlyContinue
     if ($m) { "$($f.FullName.Replace($root,'.')):$($m[0].LineNumber)" }
@@ -132,8 +164,13 @@ Add-Check 'relative Markdown links resolve' $(if ($broken) { 'DRIFT' } else { 'O
 # Only a dash IMMEDIATELY followed by a word counts. An em dash used as
 # punctuation in a comment — like this one — is not a bug, and flagging it would
 # make the check something people switch off.
+#
+# Written without lookaround so the identical pattern works in ripgrep and
+# gitleaks, both of which use RE2 and support neither. Keeping the local check
+# and CI on one pattern is the point; two patterns that drift apart is worse
+# than one blunt pattern.
 $dash = foreach ($f in $files | Where-Object { $_.Extension -in '.jsonc', '.ps1', '.psm1', '.yml' -and $_.Name -ne 'Test-RepoHygiene.ps1' }) {
-    $m = Select-String -LiteralPath $f.FullName -Pattern '(?<=\s)[–—](?=[A-Za-z])' -ErrorAction SilentlyContinue
+    $m = Select-String -LiteralPath $f.FullName -Pattern '\s[–—][A-Za-z]' -ErrorAction SilentlyContinue
     if ($m) { "$($f.Name):$($m[0].LineNumber)" }
 }
 Add-Check 'no EN/EM dash in commands or manifests' $(if ($dash) { 'DRIFT' } else { 'OK' }) ($dash -join '; ')
